@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Campo Game Scorecard v1 (local)</title>
+<title>Campo Game Scorecard v2 (local)</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;500;600&family=Roboto+Mono:wght@500&display=swap');
 :root{
@@ -214,6 +214,30 @@ body.iphone-view #legend b{font-size:.48rem;margin-right:4px;}
 body.iphone-view .tc-score{font-size:1.7rem;}
 .hdr-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
 body.iphone-view .hdr-title{font-size:.78rem;letter-spacing:.04em;}
+
+/* ── v2 ── */
+.sticky-opp{position:sticky;top:0;z-index:6;box-shadow:0 2px 5px rgba(0,0,0,.12);}
+.chip.pin{position:sticky;left:0;z-index:3;box-shadow:3px 0 6px rgba(0,0,0,.12);}
+.cblk.cougar,.pblock.cougar{background:#FFF7E0;border-left:6px solid #E0A020;}
+.cblk.cougar .cname,.pblock.cougar .pname{color:#9A6400;}
+.cblk.cougar .ccol{border-right-color:#F0DDA8;}
+.tmtag{display:block;font-family:'Inter',sans-serif;font-style:italic;font-size:.52rem;font-weight:600;letter-spacing:.06em;color:#9A6400;}
+.chip.cougar{background:#FFF7E0;border-color:#E0A020;color:#9A6400;}
+.chip.cougar.sel{background:#E0A020;border-color:#E0A020;color:#fff;}
+.le.undone{opacity:.55;}
+.le.undone .le-x{text-decoration:line-through;}
+.utag{display:inline-block;text-decoration:none;font-size:.52rem;font-weight:700;letter-spacing:.06em;background:#E4E6EB;color:#5A6270;border-radius:6px;padding:1px 5px;margin-left:6px;}
+.le.ul{background:#FFF8D8;}
+.le.ra{background:#FFF7E0;}
+.le-x .un{color:#9A6400;font-weight:600;}
+.rasel{font-size:.62rem;border:1px solid #E0A020;border-radius:5px;padding:2px 4px;background:#fff;max-width:120px;}
+.le-u.ra{background:#FFF7E0;border-color:#E0A020;color:#9A6400;}
+.stitle.tg{cursor:pointer;user-select:none;}
+table.st tr.ctot td{background:var(--campo);color:#fff;border-bottom:none;}
+table.st tr.ctot td.nm{background:var(--campo);color:#fff;}
+table.st tr.otot td{background:#5A6270;color:#fff;border-bottom:none;}
+table.st tr.otot td.nm{background:#5A6270;color:#fff;}
+table.st tr.ctot td small,table.st tr.otot td small{color:rgba(255,255,255,.8);}
 </style>
 </head>
 <body>
@@ -293,21 +317,21 @@ body.iphone-view .hdr-title{font-size:.78rem;letter-spacing:.04em;}
    Change num / name directly. Keep each id unique and don't reuse an id for a different player.
    (Stats are saved by id, so renaming a player is safe; swapping ids is not.) */
 const DEFAULT_ROSTER=[
-  {id:'r1',  num:'1',  name:'Ren'},
-  {id:'r2',  num:'-',  name:'Tripp'},
-  {id:'r3',  num:'-',  name:'Max'},
-  {id:'r4',  num:'12', name:'Jackson D'},
-  {id:'r5',  num:'30', name:'Dalton'},
-  {id:'r6',  num:'4',  name:'Nikita'},
-  {id:'r7',  num:'23', name:'Takuma'},
-  {id:'r8',  num:'21', name:'Carter'},
-  {id:'r9',  num:'3',  name:'Jackson F'},
-  {id:'r10', num:'-',  name:'Spencer'},
-  {id:'r11', num:'15', name:'Andrew'},
-  {id:'r12', num:'31', name:'Brennan'},
-  {id:'r13', num:'5',  name:'Henry'},
-  {id:'r14', num:'-',  name:'Player 14'},   // ← placeholder
-  {id:'r15', num:'-',  name:'Player 15'},   // ← placeholder
+  {id:'r9',  num:'1',  name:'Jackson F'},   // starters: first 5 load on the floor
+  {id:'r13', num:'4',  name:'Henry'},
+  {id:'r6',  num:'12', name:'Nikita'},
+  {id:'r2',  num:'5',  name:'Tripp'},
+  {id:'r3',  num:'25', name:'Maxwell'},
+  {id:'r16', num:'30', name:'Nick'},
+  {id:'r1',  num:'2',  name:'Ren'},
+  {id:'r5',  num:'3',  name:'Dalton'},
+  {id:'r12', num:'22', name:'Brenan'},
+  {id:'r4',  num:'35', name:'Jackson D'},
+  {id:'r11', num:'40', name:'Andrew'},
+  {id:'r8',  num:'32', name:'Carter'},
+  {id:'r7',  num:'21', name:'Takuma'},
+  {id:'r10', num:'11', name:'Spencer'},
+  {id:'r17', num:'10', name:'Darren'},
 ];
 
 /* Always-on rows for plays you can't give to a specific player (they count toward each team's totals). */
@@ -348,8 +372,8 @@ const EFF=[
 const _d=new Date();
 const YMD=_d.getFullYear()+'-'+String(_d.getMonth()+1).padStart(2,'0')+'-'+String(_d.getDate()).padStart(2,'0');
 const SESSION=new URLSearchParams(location.search).get('id')||YMD;
-const KEY='campoGame_'+SESSION;
-const RKEY='campoGameRoster';
+const KEY='campoGameV2_'+SESSION;
+const RKEY='campoGameRosterV2';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
@@ -433,7 +457,7 @@ setInterval(()=>{$('videoDisplay').textContent=vidNow();},500);
 
 /* ════════════ SCORE + FOULS (derived from taps, plus manual corrections) ════════════ */
 function scoreOf(t){return teamAgg(t==='campo'?'Campo':'Other').pts+(S.adj[t]||0);}
-function foulsOf(t){const tm=t==='campo'?'Campo':'Other';return S.log.filter(e=>e.ev==='Foul'&&e.period===S.clock.period&&e.team===tm).length;}
+function foulsOf(t){const tm=t==='campo'?'Campo':'Other';return S.log.filter(e=>!e.undone&&e.ev==='Foul'&&e.period===S.clock.period&&e.team===tm).length;}
 function updateScore(){
   $('campoScore').textContent=scoreOf('campo');$('oppScore').textContent=scoreOf('opp');
   $('campoFouls').textContent='F '+foulsOf('campo');$('oppFouls').textContent='F '+foulsOf('opp');
@@ -465,21 +489,48 @@ function pushLog(o){
 function refresh(){updateLive();updateScore();if(activeTab==='log')renderLog();if(activeTab==='stats')renderStats();}
 function tap(p,def,btn){
   bump(p.id,def.keys,1);
-  pushLog({pid:p.id,num:p.num,name:p.name,team:teamOf(p),ev:def.ev,keys:def.keys});
+  pushLog({pid:p.id,num:p.num,name:p.name,team:teamOf(p),ev:def.ev,keys:def.keys,unassigned:isCougar(p.id)||undefined});
   save();refresh();
   if(btn){btn.classList.add('pressed');setTimeout(()=>btn.classList.remove('pressed'),150);}
 }
 function tagSnipe(e){
-  if(e.ev!=='Steal'||!e.pid)return;
+  if(e.ev!=='Steal'||!e.pid||e.undone)return;
   bump(e.pid,['snp'],1);               // the steal is already counted; add the snipe
   e.keys=['snp','stl'];e.ev='Snipe (Steal)';
   save();refresh();renderLog();
 }
+const isCougar=pid=>pid==='g_cougar';
+const byId=id=>EVERYONE().find(p=>p.id===id);
+const undoable=e=>!e.undone&&(e.type==='adj'||e.type==='reassign'||(!e.type&&e.pid&&e.keys));
+function describe(e){
+  if(e.type==='adj')return e.name+' · '+e.ev;
+  if(e.type==='reassign')return e.ev;
+  return (isCougar(e.pid)?'Cougar (unassigned)':e.name)+' · '+e.ev;
+}
+/* Undo never deletes: the play stays in the log marked undone, and an "↩ Undo" line is added. */
 function undoEntry(e){
+  if(!undoable(e))return;
   if(e.type==='adj'){const t=e.team==='Campo'?'campo':'opp';S.adj[t]=(S.adj[t]||0)-e.delta;}
-  else if(e.keys&&e.pid)bump(e.pid,e.keys,-1);
-  S.log=S.log.filter(x=>x.id!==e.id);
+  else if(e.type==='reassign'){
+    const o=S.log.find(x=>x.id===e.ref);
+    if(o){
+      if(!o.undone){bump(e.to,e.keys,-1);bump(e.from,e.keys,1);}
+      const c=byId(e.from)||GENERIC[1];o.pid=c.id;o.num=c.num;o.name=c.name;delete o.reassigned;
+    }
+  }
+  else bump(e.pid,e.keys,-1);
+  e.undone=true;
+  const d=describe(e);
+  pushLog({type:'undo',ref:e.id,ev:'↩ Undo: '+d,name:'—'});
   save();refresh();renderLog();
+  return d;
+}
+function reassign(e,p){
+  if(e.undone||!isCougar(e.pid)||!p)return;
+  bump(e.pid,e.keys,-1);bump(p.id,e.keys,1);
+  e.pid=p.id;e.num=p.num;e.name=p.name;e.reassigned=true;
+  pushLog({type:'reassign',ref:e.id,keys:e.keys,from:'g_cougar',to:p.id,team:'Campo',ev:'Reassigned: Cougar → '+p.name+' · '+e.ev,name:p.name});
+  save();refresh();renderLog();toast('Reassigned to '+p.name);
 }
 let _toastT=null;
 function toast(msg){
@@ -487,10 +538,9 @@ function toast(msg){
   clearTimeout(_toastT);_toastT=setTimeout(()=>t.classList.remove('show'),2200);
 }
 function doUndo(){
-  const last=[...S.log].reverse().find(e=>e.type!=='note');
+  const last=[...S.log].reverse().find(undoable);   // each press walks one step further back
   if(!last){toast('Nothing to undo');return;}
-  undoEntry(last);
-  toast('↩ Undid: '+(last.name&&last.name!=='—'?last.name+' · ':'')+(last.ev||''));
+  toast('↩ Undid: '+undoEntry(last));
 }
 $('undoBtn').onclick=doUndo;
 $('undoTop').onclick=doUndo;
@@ -547,10 +597,11 @@ function btnStrip(p,defs){
   return s;
 }
 function playerBlock(p,big){
-  const blk=el('div','pblock'+(big?' big':''));
+  const blk=el('div','pblock'+(big?' big':'')+(isCougar(p.id)?' cougar':''));
   const h=el('div','phdr');
   if(!p.generic)h.appendChild(el('span','pnum','#'+p.num));
   h.appendChild(el('span','pname',p.name));
+  if(isCougar(p.id))h.appendChild(el('span','tmtag','TEAM · no player'));
   if(teamOf(p)==='Other')h.appendChild(el('span','tpill','OTHER'));
   const live=el('span','plive');live.dataset.live=p.id;h.appendChild(live);
   blk.appendChild(h);
@@ -572,11 +623,12 @@ function defStrip(p){
   return s;
 }
 function compactBlock(p){
-  const blk=el('div','cblk');
+  const blk=el('div','cblk'+(isCougar(p.id)?' cougar':'')+(p.id==='g_comp'?' sticky-opp':''));
   const left=el('div','ccol');
   const nm=el('div','cname');
   if(!p.generic)nm.appendChild(el('span','cnum','#'+p.num+' '));
   nm.appendChild(document.createTextNode(p.name));
+  if(isCougar(p.id))nm.appendChild(el('span','tmtag','TEAM · no player'));
   if(!p.generic&&teamOf(p)==='Other')nm.appendChild(el('span','tpill','OTHER'));
   left.appendChild(nm);
   const live=el('div','clive');live.dataset.live=p.id;left.appendChild(live);
@@ -611,7 +663,7 @@ function renderTrack(){
     const chips=el('div','chips');
     all.forEach(p=>{
       if(p.id==='g_cougar')chips.appendChild(el('div','chipsep'));
-      const c=el('div','chip'+(p.id===selected?' sel':'')+(teamOf(p)==='Other'?' oth':''));
+      const c=el('div','chip'+(p.id===selected?' sel':'')+(teamOf(p)==='Other'?' oth':'')+(p.id==='g_comp'?' pin':'')+(isCougar(p.id)?' cougar':''));
       c.appendChild(document.createTextNode((!p.generic&&p.num&&p.num!=='-'?'#'+p.num+' ':'')+p.name));
       const sm=el('small');const pv=el('span');pv.dataset.chip=p.id;sm.appendChild(pv);sm.appendChild(document.createTextNode(' pts'));c.appendChild(sm);
       c.onclick=()=>{selected=p.id;renderTrack();};
@@ -624,41 +676,58 @@ function renderTrack(){
 }
 
 /* ════════════ STATS PANEL ════════════ */
-function statTable(cols,rowFn,noGen){
-  const pool=noGen?ROSTER:EVERYONE();
+const secOpen={trad:false,eff:false};
+function teamSum(tm){
+  const tot={};
+  EVERYONE().forEach(p=>{if(teamOf(p)!==tm)return;const s=sOf(p);Object.keys(s).forEach(k=>{tot[k]=(tot[k]||0)+(s[k]||0);});});
+  return tot;
+}
+function statTable(cols,rowFn,sec,noOpp){
   const t=el('table','st');
   const hd=el('tr');
   hd.appendChild(el('th','nm','Player'));hd.appendChild(el('th','','Team'));
   cols.forEach(c=>hd.appendChild(el('th',c.cls||'',c.h)));
   const th=el('thead');th.appendChild(hd);t.appendChild(th);
   const tb=el('tbody');
-  [...ROSTER.filter(isActive),...(noGen?[]:GENERIC),...ROSTER.filter(p=>!isActive(p))].forEach(p=>{
-    const tr=el('tr',isActive(p)?'':'dim');
-    const nm=el('td','nm');nm.innerHTML=(p.generic?'':'<span>#'+esc(p.num)+'</span>')+esc(p.name);tr.appendChild(nm);tr.appendChild(el('td','tmc',tmLabel(teamOf(p))));
-    rowFn(sOf(p),p).forEach(c=>{const td=el('td',c.cls||'');td.innerHTML=c.html;tr.appendChild(td);});
+  const line=(cls,label,tm,s)=>{
+    const tr=el('tr',cls);tr.appendChild(el('td','nm',label));tr.appendChild(el('td','',tm));
+    if(s)rowFn(s).forEach(c=>{const td=el('td','');td.innerHTML=c.html;tr.appendChild(td);});
+    else cols.forEach(()=>tr.appendChild(el('td','','—')));
     tb.appendChild(tr);
-  });
-  const tot={};
-  pool.forEach(p=>{const s=sOf(p);Object.keys(s).forEach(k=>{tot[k]=(tot[k]||0)+(s[k]||0);});});
-  const tr=el('tr','tot');tr.appendChild(el('td','nm','TOTALS'));tr.appendChild(el('td','',''));
-  rowFn(tot).forEach(c=>{const td=el('td','');td.innerHTML=c.html;tr.appendChild(td);});
-  tb.appendChild(tr);t.appendChild(tb);return t;
+  };
+  line('ctot','CAMPO TOTAL','Campo',teamSum('Campo'));
+  line('otot',oppName().toUpperCase(),'Opp',noOpp?null:teamSum('Other'));
+  if(secOpen[sec]){
+    [...ROSTER.filter(isActive),GENERIC[1],...ROSTER.filter(p=>!isActive(p))].forEach(p=>{
+      const tr=el('tr',(isActive(p)||p.generic)?'':'dim');
+      const nm=el('td','nm');nm.innerHTML=(p.generic?'':'<span>#'+esc(p.num)+'</span>')+esc(p.name)+(isCougar(p.id)?' <span>(unassigned)</span>':'');tr.appendChild(nm);tr.appendChild(el('td','tmc',tmLabel(teamOf(p))));
+      rowFn(sOf(p),p).forEach(c=>{const td=el('td',c.cls||'');td.innerHTML=c.html;tr.appendChild(td);});
+      tb.appendChild(tr);
+    });
+  }
+  t.appendChild(tb);return t;
+}
+function secTitle(key,label){
+  const d=el('div','stitle tg',(secOpen[key]?'▼ ':'▶ ')+label+(secOpen[key]?'':'  · tap for players'));
+  d.onclick=()=>{secOpen[key]=!secOpen[key];renderStats();};
+  return d;
 }
 const fgCell=(m,a)=>({html:`${m||0}/${a||0}<small>${pct(m||0,a||0)}</small>`,cls:a?'':'z'});
 const nCell=(n,cls)=>({html:String(n||0),cls:n?(cls||''):'z'});
 function renderStats(){
   const panel=$('panel-stats');panel.innerHTML='';
   panel.appendChild(buildSummary());
-  panel.appendChild(el('div','stitle','Traditional'));
+  panel.appendChild(secTitle('trad','Traditional'));
   panel.appendChild(statTable(
     [{h:'PTS'},{h:'2FG'},{h:'3FG'},{h:'FT'},{h:'OREB'},{h:'DREB'},{h:'REB'},{h:'STL'},{h:'SN'},{h:'SNO'},{h:'SN%'},{h:'BLK'},{h:'TO'},{h:'PF'},{h:'MIN'}],
-    (s,p)=>[nCell(pts(s)),fgCell(s.fg2m,s.fg2a),fgCell(s.fg3m,s.fg3a),fgCell(s.ftm,s.fta),nCell(s.oreb),nCell(s.dreb),rebCell(s),nCell(s.stl),nCell(s.snp),nCell(s.snpo),{html:pct(s.snp||0,(s.snp||0)+(s.snpo||0)),cls:((s.snp||0)+(s.snpo||0))?'':'z'},nCell(s.blk),nCell(s.to),nCell(s.foul),(p&&!p.generic)?{html:fmtM(minsOf(p)),cls:''}:{html:'',cls:'z'}]
+    (s,p)=>[nCell(pts(s)),fgCell(s.fg2m,s.fg2a),fgCell(s.fg3m,s.fg3a),fgCell(s.ftm,s.fta),nCell(s.oreb),nCell(s.dreb),rebCell(s),nCell(s.stl),nCell(s.snp),nCell(s.snpo),{html:pct(s.snp||0,(s.snp||0)+(s.snpo||0)),cls:((s.snp||0)+(s.snpo||0))?'':'z'},nCell(s.blk),nCell(s.to),nCell(s.foul),(p&&!p.generic)?{html:fmtM(minsOf(p)),cls:''}:{html:'',cls:'z'}],
+    'trad'
   ));
-  panel.appendChild(el('div','stitle','Effort'));
+  panel.appendChild(secTitle('eff','Effort'));
   panel.appendChild(statTable(
     [{h:'GW',cls:'g'},{h:'BW',cls:'b'},{h:'GST',cls:'g'},{h:'BST',cls:'b'},{h:'GWU',cls:'g'},{h:'BWU',cls:'b'}],
     s=>[rateCell(s,'gw',[3,4],'g'),rateCell(s,'bw',[1,2],'b'),rateCell(s,'gsn',[3,4],'g'),rateCell(s,'bsn',[1,2],'b'),rateCell(s,'gwu',[3,4],'g'),rateCell(s,'bwu',[1,2],'b')],
-    true
+    'eff',true
   ));
 }
 
@@ -672,6 +741,7 @@ function secOf(e){
 }
 function teamAgg(tm){
   const a={fg2m:0,fg2a:0,fg3m:0,fg3a:0,ftm:0,fta:0,oreb:0,dreb:0,stl:0,blk:0,to:0,foul:0,snp:0,snpo:0,legacy:0};
+  ['gw','bw','gsn','bsn','gwu','bwu'].forEach(k=>{a[k]=0;[1,2,3,4].forEach(r=>{a[k+r]=0;});});
   EVERYONE().forEach(p=>{
     if(teamOf(p)!==tm)return;
     const s=(S.stats&&S.stats[p.id])||{};
@@ -691,6 +761,7 @@ function possTimes(){
   S.log.forEach((e,i)=>{
     const t=secOf(e);
     if(e.type==='note'){last=t;return;}
+    if(e.undone||e.type)return;
     const pl=P[e.pid];if(!pl)return;
     const tm=teamOf(pl);let owner=null;
     if(e.ev==='2-pt Make'||e.ev==='3-pt Make'||e.ev==='Turnover')owner=tm;
@@ -721,23 +792,28 @@ function buildSummary(){
   const tot=T.Campo.sec+T.Other.sec;
   const top=t=>(T[t].n&&tot>0)?fmt(T[t].sec)+' ('+pc(T[t].sec,tot)+')':'—';
   const avg=t=>(T[t].n&&tot>0)?Math.round(T[t].sec/T[t].n)+'s':'—';
+  const mp=(m,a)=>m+'/'+a+' ('+pc(m,a)+')';
+  const eff=(x,g,b,gr,br)=>{
+    const av=(k,rs)=>{let c=0,w=0;rs.forEach(r=>{c+=x[k+r];w+=x[k+r]*r;});return c?' (avg '+(w/c).toFixed(1)+')':'';};
+    return 'G '+x[g]+av(g,gr)+' · B '+x[b]+av(b,br);
+  };
   const rows=[
-    ['sec','Scoring'],
+    ['sec','Box score'],
     ['PTS',A.pts,B.pts],
-    ['2FG',A.fg2m+'/'+A.fg2a,B.fg2m+'/'+B.fg2a],
-    ['3FG',A.fg3m+'/'+A.fg3a,B.fg3m+'/'+B.fg3a],
-    ['FT',A.ftm+'/'+A.fta,B.ftm+'/'+B.fta],
-    ['sec','Rebounds & ball'],
+    ['FG',mp(A.fgm,A.fga),mp(B.fgm,B.fga)],
+    ['2FG',mp(A.fg2m,A.fg2a),mp(B.fg2m,B.fg2a)],
+    ['3FG',mp(A.fg3m,A.fg3a),mp(B.fg3m,B.fg3a)],
+    ['FT',mp(A.ftm,A.fta),mp(B.ftm,B.fta)],
     ['OREB / DREB / REB',A.oreb+' / '+A.dreb+' / '+A.reb,B.oreb+' / '+B.dreb+' / '+B.reb],
-    ['STL / BLK / TO / PF',A.stl+' / '+A.blk+' / '+A.to+' / '+A.foul,B.stl+' / '+B.blk+' / '+B.to+' / '+B.foul],
-    ['Snipes (SN / SN+SNO)',A.snp+'/'+(A.snp+A.snpo)+' ('+pc(A.snp,A.snp+A.snpo)+')',B.snp+'/'+(B.snp+B.snpo)+' ('+pc(B.snp,B.snp+B.snpo)+')'],
-    ['sec','Possessions'],
-    ['Possessions ≈','FGA − OREB + TO + 0.44×FTA',null],
-    ['',pa.toFixed(0),pb.toFixed(0),'hide'],
-    ['Shots / Poss',ratio(A.fga,pa,2),ratio(B.fga,pb,2)],
-    ['Points / Poss (PPP)',ratio(A.pts,pa,2),ratio(B.pts,pb,2)],
-    ['Time of poss *',top('Campo'),top('Other')],
-    ['Avg sec / poss *',avg('Campo'),avg('Other')],
+    ['STL',A.stl,B.stl],
+    ['BLK',A.blk,B.blk],
+    ['TO',A.to,B.to],
+    ['PF',A.foul,B.foul],
+    ['Snipes SN/(SN+SNO)',mp(A.snp,A.snp+A.snpo),mp(B.snp,B.snp+B.snpo)],
+    ['sec','Defensive effort'],
+    ['Wolf (GW / BW)',eff(A,'gw','bw',[3,4],[1,2]),'—'],
+    ['Stunt (GST / BST)',eff(A,'gsn','bsn',[3,4],[1,2]),'—'],
+    ['Wall (GWU / BWU)',eff(A,'gwu','bwu',[3,4],[1,2]),'—'],
     ['sec','Four factors'],
     ['eFG%','(FGM + 0.5×3PM) ÷ FGA',null],
     ['',pc(A.fgm+0.5*A.fg3m,A.fga),pc(B.fgm+0.5*B.fg3m,B.fga),'hide'],
@@ -747,7 +823,15 @@ function buildSummary(){
     ['',pc(A.oreb,A.oreb+B.dreb),pc(B.oreb,B.oreb+A.dreb),'hide'],
     ['FT Rate','FTM ÷ FGA',null],
     ['',pc(A.ftm,A.fga),pc(B.ftm,B.fga),'hide'],
+    ['sec','Possessions'],
+    ['Possessions ≈','FGA − OREB + TO + 0.44×FTA',null],
+    ['',pa.toFixed(0),pb.toFixed(0),'hide'],
+    ['Shots / Poss',ratio(A.fga,pa,2),ratio(B.fga,pb,2)],
+    ['Points / Poss (PPP)',ratio(A.pts,pa,2),ratio(B.pts,pb,2)],
+    ['Time of poss *',top('Campo'),top('Other')],
+    ['Avg sec / poss *',avg('Campo'),avg('Other')],
   ];
+
   const card=el('div','sumcard');
   const hd=el('div','sumhdr');
   hd.appendChild(el('span','',(sumOpen?'▼':'▶')+' Team summary'));
@@ -791,16 +875,38 @@ function renderLog(){
       d.appendChild(el('div','le-x','▶ '+e.ev));
       list.appendChild(d);return;
     }
-    const d=el('div','le');
+    const d=el('div','le'+(e.undone?' undone':'')+(e.type==='undo'?' ul':'')+(e.type==='reassign'?' ra':''));
     d.appendChild(el('div','le-t',(e.game||'')+'\n'+(e.period||'')));
     const x=el('div','le-x',e.ev||'');
     x.appendChild(el('span','sc',e.score||''));
-    const who=e.type==='adj'?e.name:('#'+(e.num||'-')+' '+(e.name||''));
-    x.appendChild(el('small',null,who.trim()+(e.vid&&e.vid!=='—'?' · 🎬 '+e.vid:'')));
+    if(e.undone)x.appendChild(el('span','utag','UNDONE'));
+    let who='';
+    if(e.type==='adj')who=e.name;
+    else if(e.type==='undo'||e.type==='reassign')who='';
+    else who=isCougar(e.pid)?'Cougar':'#'+(e.num||'-')+' '+(e.name||'');
+    const sm=el('small',null,who.trim());
+    if(isCougar(e.pid))sm.appendChild(el('span','un',' (unassigned)'));
+    else if(e.reassigned)sm.appendChild(document.createTextNode(' (from Cougar)'));
+    if(e.vid&&e.vid!=='—')sm.appendChild(document.createTextNode(' · 🎬 '+e.vid));
+    x.appendChild(sm);
     d.appendChild(x);
     const act=el('div','le-act');
-    if(e.ev==='Steal'&&e.pid){const tg=el('button','le-u tg','Tag: Snipe');tg.onclick=()=>tagSnipe(e);act.appendChild(tg);}
-    const u=el('button','le-u','Undo');u.onclick=()=>undoEntry(e);act.appendChild(u);d.appendChild(act);
+    if(!e.undone&&e.type!=='undo'){
+      if(e.ev==='Steal'&&e.pid){const tg=el('button','le-u tg','Tag: Snipe');tg.onclick=()=>tagSnipe(e);act.appendChild(tg);}
+      if(isCougar(e.pid)&&e.keys){
+        const rb=el('button','le-u ra','Reassign');
+        rb.onclick=()=>{
+          const s=el('select','rasel');
+          s.appendChild(el('option',null,'Pick player…'));
+          [...ROSTER.filter(isActive),...ROSTER.filter(p=>!isActive(p))].forEach(p=>{const o=el('option',null,'#'+p.num+' '+p.name);o.value=p.id;s.appendChild(o);});
+          s.onchange=()=>reassign(e,ROSTER.find(p=>p.id===s.value));
+          rb.replaceWith(s);s.focus();
+        };
+        act.appendChild(rb);
+      }
+      if(undoable(e)){const u=el('button','le-u','Undo');u.onclick=()=>{toast('↩ Undid: '+undoEntry(e));};act.appendChild(u);}
+    }
+    d.appendChild(act);
     list.appendChild(d);
   });
 }
@@ -809,11 +915,12 @@ function copyText(txt,msg){
   else prompt('Copy this:',txt);
 }
 function logRows(){
-  const rows=[['Period','Wall','Game','Video','Team','Player','Event','Score']];
+  const rows=[['Period','Wall','Game','Video','Team','Player','Event','Score','Status']];
   S.log.forEach(e=>{
     const tm=e.team?tmLabel(e.team).replace('Campo','Campolindo'):'';
-    const pl=e.type==='note'?'':(e.type==='adj'?'':((e.num&&e.num!=='-'?'#'+e.num+' ':'')+(e.name||'')));
-    rows.push([e.period,e.wall,e.game,e.vid,tm,pl,e.ev,e.score]);
+    let pl=e.type?'':((e.num&&e.num!=='-'?'#'+e.num+' ':'')+(e.name||''));
+    if(isCougar(e.pid))pl='Cougar (unassigned)';else if(e.reassigned)pl+=' (from Cougar)';
+    rows.push([e.period,e.wall,e.game,e.vid,tm,pl,e.ev,e.score,e.undone?'undone':'']);
   });
   return rows;
 }
