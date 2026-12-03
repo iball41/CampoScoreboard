@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Campo Game Scorecard v3 (local)</title>
+<title>Campo Game Scorecard v4 (local)</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;500;600&family=Roboto+Mono:wght@500&display=swap');
 :root{
@@ -249,6 +249,10 @@ table.st tr.ctot td small,table.st tr.otot td small{color:rgba(255,255,255,.8);}
 table.st tr.gh th{position:static;font-size:.6rem;color:var(--text);background:#E9EBF0;border-bottom:none;}
 table.st tr.gh th.gb{border-left:2px solid #fff;}
 .le.tm{background:#FFF8D8;}
+
+/* ── v4 ── */
+table.st td.mn{font-family:'Inter',sans-serif;font-size:.72rem;font-weight:400;color:var(--text);}
+table.st tr.ctot td.mn{color:#fff;}
 </style>
 </head>
 <body>
@@ -502,7 +506,7 @@ function bump(pid,keys,delta){
   keys.forEach(k=>{s[k]=Math.max(0,(s[k]||0)+delta);});
 }
 function pushLog(o){
-  const e={id:uid(),ts:Date.now(),sec:elapsed(),wall:wallNow(),game:clockText(),vid:vidNow(),period:S.clock.period,...o};
+  const e={id:uid(),ts:Date.now(),sec:elapsed(),wall:wallNow(),game:clockText(),vid:vidNow(),period:S.clock.period,on:ROSTER.filter(isActive).map(p=>p.id),...o};
   e.score=scoreOf('campo')+'–'+scoreOf('opp');
   S.log.push(e);return e;
 }
@@ -697,7 +701,22 @@ function renderTrack(){
 }
 
 /* ════════════ STATS PANEL ════════════ */
-const secOpen={trad:false,eff:false};
+const secOpen={trad:false,eff:false,adv:false};
+const PTSK={fg2m:2,fg3m:3,ftm:1};
+/* +/- : Campo points minus opponent points scored while the player was on the floor (undone plays excluded). */
+function plusMinus(pid){
+  let pm=0;
+  S.log.forEach(e=>{
+    if(e.undone||!e.on||e.on.indexOf(pid)<0)return;
+    let v=0;
+    if(e.type==='adj')v=e.delta;
+    else if(!e.type&&e.keys)e.keys.forEach(k=>{v+=PTSK[k]||0;});
+    if(!v)return;
+    pm+=e.team==='Campo'?v:-v;
+  });
+  return pm;
+}
+const pmCell=n=>({html:(n>0?'+':'')+n,cls:n>0?'g':(n<0?'b':'z')});
 function teamSum(tm){
   const tot={};
   EVERYONE().forEach(p=>{if(teamOf(p)!==tm)return;const s=sOf(p);Object.keys(s).forEach(k=>{tot[k]=(tot[k]||0)+(s[k]||0);});});
@@ -706,7 +725,7 @@ function teamSum(tm){
 function statTable(cols,rowFn,sec,groups){
   const t=el('table','st');
   const hd=el('tr');
-  hd.appendChild(el('th','nm','Player'));hd.appendChild(el('th','','Team'));
+  hd.appendChild(el('th','nm','Player'));hd.appendChild(el('th','','MIN'));
   cols.forEach(c=>hd.appendChild(el('th',c.cls||'',c.h)));
   const th=el('thead');
   if(groups){
@@ -717,7 +736,7 @@ function statTable(cols,rowFn,sec,groups){
   th.appendChild(hd);t.appendChild(th);
   const tb=el('tbody');
   const line=(cls,label,tm,s)=>{
-    const tr=el('tr',cls);tr.appendChild(el('td','nm',label));tr.appendChild(el('td','',tm));
+    const tr=el('tr',cls);tr.appendChild(el('td','nm',label));tr.appendChild(el('td','mn',''));
     if(s)rowFn(s).forEach(c=>{const td=el('td','');td.innerHTML=c.html;tr.appendChild(td);});
     else cols.forEach(()=>tr.appendChild(el('td','','—')));
     tb.appendChild(tr);
@@ -726,7 +745,7 @@ function statTable(cols,rowFn,sec,groups){
   if(secOpen[sec]){
     [...ROSTER.filter(isActive),GENERIC[1],...ROSTER.filter(p=>!isActive(p))].forEach(p=>{
       const tr=el('tr',(isActive(p)||p.generic)?'':'dim');
-      const nm=el('td','nm');nm.innerHTML=(p.generic?'':'<span>#'+esc(p.num)+'</span>')+esc(p.name)+(isCougar(p.id)?' <span>(unassigned)</span>':'');tr.appendChild(nm);tr.appendChild(el('td','tmc',tmLabel(teamOf(p))));
+      const nm=el('td','nm');nm.innerHTML=(p.generic?'':'<span>#'+esc(p.num)+'</span>')+esc(p.name)+(isCougar(p.id)?' <span>(unassigned)</span>':'');tr.appendChild(nm);tr.appendChild(el('td','mn',p.generic?'':fmtM(minsOf(p))));
       rowFn(sOf(p),p).forEach(c=>{const td=el('td',c.cls||'');td.innerHTML=c.html;tr.appendChild(td);});
       tb.appendChild(tr);
     });
@@ -745,8 +764,8 @@ function renderStats(){
   panel.appendChild(buildSummary());
   panel.appendChild(secTitle('trad','Traditional'));
   panel.appendChild(statTable(
-    [{h:'PTS'},{h:'2FG'},{h:'3FG'},{h:'FT'},{h:'OREB'},{h:'DREB'},{h:'REB'},{h:'STL'},{h:'BLK'},{h:'TO'},{h:'PF'},{h:'MIN'}],
-    (s,p)=>[nCell(pts(s)),fgCell(s.fg2m,s.fg2a),fgCell(s.fg3m,s.fg3a),fgCell(s.ftm,s.fta),nCell(s.oreb),nCell(s.dreb),rebCell(s),nCell(s.stl),nCell(s.blk),nCell(s.to),nCell(s.foul),(p&&!p.generic)?{html:fmtM(minsOf(p)),cls:''}:{html:'',cls:'z'}],
+    [{h:'PTS'},{h:'2FG'},{h:'3FG'},{h:'FT'},{h:'OREB'},{h:'DREB'},{h:'REB'},{h:'STL'},{h:'BLK'},{h:'TO'},{h:'PF'}],
+    (s,p)=>[nCell(pts(s)),fgCell(s.fg2m,s.fg2a),fgCell(s.fg3m,s.fg3a),fgCell(s.ftm,s.fta),nCell(s.oreb),nCell(s.dreb),rebCell(s),nCell(s.stl),nCell(s.blk),nCell(s.to),nCell(s.foul)],
     'trad'
   ));
   panel.appendChild(secTitle('eff','Effort'));
@@ -755,6 +774,22 @@ function renderStats(){
     s=>[rateCell(s,'gw',[3,4],'g'),rateCell(s,'bw',[1,2],'b'),rateCell(s,'gsn',[3,4],'g'),rateCell(s,'bsn',[1,2],'b'),rateCell(s,'gwu',[3,4],'g'),rateCell(s,'bwu',[1,2],'b'),nCell(s.snp,'g'),nCell(s.snpo,'b'),{html:pct(s.snp||0,(s.snp||0)+(s.snpo||0)),cls:((s.snp||0)+(s.snpo||0))?'':'z'}],
     'eff',[['Wolf',2],['Stunt',2],['Wall',2],['Snipes',3]]
   ));
+  panel.appendChild(secTitle('adv','Advanced'));
+  panel.appendChild(statTable(
+    [{h:'+/-'},{h:'eFG%'},{h:'TOV%'},{h:'FT Rate'},{h:'PPP'}],
+    (s,p)=>{
+      const fga=(s.fg2a||0)+(s.fg3a||0),fgm=(s.fg2m||0)+(s.fg3m||0),fg3=s.fg3m||0;
+      const used=fga+0.44*(s.fta||0)+(s.to||0);
+      const pm=p?(p.generic?{html:'',cls:'z'}:pmCell(plusMinus(p.id))):pmCell(scoreOf('campo')-scoreOf('opp'));
+      return [pm,
+        {html:pct(fgm+0.5*fg3,fga),cls:fga?'':'z'},
+        {html:pct(s.to||0,used),cls:used?'':'z'},
+        {html:pct(s.ftm||0,fga),cls:fga?'':'z'},
+        {html:used?(pts(s)/used).toFixed(2):'—',cls:used?'':'z'}];
+    },
+    'adv'
+  ));
+  panel.appendChild(el('div','note','+/- counts from when v4 started tracking subs; it is only as accurate as your sub taps. PPP = PTS ÷ (FGA + 0.44×FTA + TO).'));
 }
 
 /*LOGIC-START*/
