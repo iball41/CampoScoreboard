@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Campo Game Scorecard v2 (local)</title>
+<title>Campo Game Scorecard v3 (local)</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;500;600&family=Roboto+Mono:wght@500&display=swap');
 :root{
@@ -218,12 +218,12 @@ body.iphone-view .hdr-title{font-size:.78rem;letter-spacing:.04em;}
 /* ── v2 ── */
 .sticky-opp{position:sticky;top:0;z-index:6;box-shadow:0 2px 5px rgba(0,0,0,.12);}
 .chip.pin{position:sticky;left:0;z-index:3;box-shadow:3px 0 6px rgba(0,0,0,.12);}
-.cblk.cougar,.pblock.cougar{background:#FFF7E0;border-left:6px solid #E0A020;}
-.cblk.cougar .cname,.pblock.cougar .pname{color:#9A6400;}
-.cblk.cougar .ccol{border-right-color:#F0DDA8;}
-.tmtag{display:block;font-family:'Inter',sans-serif;font-style:italic;font-size:.52rem;font-weight:600;letter-spacing:.06em;color:#9A6400;}
-.chip.cougar{background:#FFF7E0;border-color:#E0A020;color:#9A6400;}
-.chip.cougar.sel{background:#E0A020;border-color:#E0A020;color:#fff;}
+.cblk.cougar,.pblock.cougar{background:#E6E8EC;border-left:6px solid #9AA0AC;}
+.cblk.cougar .cname,.pblock.cougar .pname{color:#4A4F5C;}
+.cblk.cougar .ccol{border-right-color:#D2D5DC;}
+.tmtag{display:block;font-family:'Inter',sans-serif;font-style:italic;font-size:.52rem;font-weight:600;letter-spacing:.06em;color:#6A707C;}
+.chip.cougar{background:#E6E8EC;border-color:#9AA0AC;color:#4A4F5C;}
+.chip.cougar.sel{background:#6A707C;border-color:#6A707C;color:#fff;}
 .le.undone{opacity:.55;}
 .le.undone .le-x{text-decoration:line-through;}
 .utag{display:inline-block;text-decoration:none;font-size:.52rem;font-weight:700;letter-spacing:.06em;background:#E4E6EB;color:#5A6270;border-radius:6px;padding:1px 5px;margin-left:6px;}
@@ -238,6 +238,17 @@ table.st tr.ctot td.nm{background:var(--campo);color:#fff;}
 table.st tr.otot td{background:#5A6270;color:#fff;border-bottom:none;}
 table.st tr.otot td.nm{background:#5A6270;color:#fff;}
 table.st tr.ctot td small,table.st tr.otot td small{color:rgba(255,255,255,.8);}
+
+/* ── v3 ── */
+.srow{display:flex;align-items:center;gap:8px;}
+.tc.opp .srow{justify-content:flex-end;}
+.srow .adj-btn{padding:4px 9px;}
+.tmo{background:#FFF3C0;border:1px solid #E0C060;border-radius:5px;color:#8B6000;font-size:.6rem;font-weight:700;letter-spacing:.05em;padding:3px 8px;cursor:pointer;}
+.tc .tfoul{margin:0 6px 0 0;}
+.tc.opp .tfoul{margin:0 6px 0 0;}
+table.st tr.gh th{position:static;font-size:.6rem;color:var(--text);background:#E9EBF0;border-bottom:none;}
+table.st tr.gh th.gb{border-left:2px solid #fff;}
+.le.tm{background:#FFF8D8;}
 </style>
 </head>
 <body>
@@ -255,8 +266,8 @@ table.st tr.ctot td small,table.st tr.otot td small{color:rgba(255,255,255,.8);}
   <div class="tc campo">
     <div class="tc-school">Campolindo</div>
     <div class="tc-mascot">Cougars</div>
-    <div class="tc-score" id="campoScore">0</div>
-    <div class="score-adj"><button class="adj-btn minus" id="cM">−1</button><button class="adj-btn" id="cP">+1</button><span class="tfoul" id="campoFouls">F 0</span></div>
+    <div class="srow"><button class="adj-btn minus" id="cM">−1</button><div class="tc-score" id="campoScore">0</div><button class="adj-btn" id="cP">+1</button></div>
+    <div class="score-adj"><span class="tfoul" id="campoFouls">F 0</span><button class="tmo" id="campoTmo">TIMEOUT 0</button></div>
   </div>
   <div class="cc">
     <div class="clk" id="gameClock">20:00</div>
@@ -269,8 +280,8 @@ table.st tr.ctot td small,table.st tr.otot td small{color:rgba(255,255,255,.8);}
   <div class="tc opp">
     <div class="tc-school" id="oppSchool">&nbsp;</div>
     <div class="tc-mascot" id="oppMascot">Opponent</div>
-    <div class="tc-score" id="oppScore">0</div>
-    <div class="score-adj"><span class="tfoul" id="oppFouls">F 0</span><button class="adj-btn minus" id="oM">−1</button><button class="adj-btn" id="oP">+1</button></div>
+    <div class="srow"><button class="adj-btn minus" id="oM">−1</button><div class="tc-score" id="oppScore">0</div><button class="adj-btn" id="oP">+1</button></div>
+    <div class="score-adj"><span class="tfoul" id="oppFouls">F 0</span><button class="tmo" id="oppTmo">TIMEOUT 0</button></div>
   </div>
 </div>
 
@@ -457,10 +468,18 @@ setInterval(()=>{$('videoDisplay').textContent=vidNow();},500);
 
 /* ════════════ SCORE + FOULS (derived from taps, plus manual corrections) ════════════ */
 function scoreOf(t){return teamAgg(t==='campo'?'Campo':'Other').pts+(S.adj[t]||0);}
-function foulsOf(t){const tm=t==='campo'?'Campo':'Other';return S.log.filter(e=>!e.undone&&e.ev==='Foul'&&e.period===S.clock.period&&e.team===tm).length;}
+function foulsOf(t,per){const tm=t==='campo'?'Campo':'Other';per=per||S.clock.period;return S.log.filter(e=>!e.undone&&e.ev==='Foul'&&e.period===per&&e.team===tm).length;}
+function tmoOf(t,per){const tm=t==='campo'?'Campo':'Other';per=per||S.clock.period;return S.log.filter(e=>!e.undone&&e.type==='tmo'&&e.period===per&&e.team===tm).length;}
+function callTimeout(t){
+  stopClock();
+  const tm=t==='campo'?'Campo':'Other';
+  pushLog({type:'tmo',team:tm,ev:'Timeout: '+(t==='campo'?'Cougars':oppName()),name:'—'});
+  save();refresh();renderLog();toast('⏸ Timeout: '+(t==='campo'?'Cougars':oppName()));
+}
 function updateScore(){
   $('campoScore').textContent=scoreOf('campo');$('oppScore').textContent=scoreOf('opp');
   $('campoFouls').textContent='F '+foulsOf('campo');$('oppFouls').textContent='F '+foulsOf('opp');
+  $('campoTmo').textContent='TIMEOUT '+tmoOf('campo');$('oppTmo').textContent='TIMEOUT '+tmoOf('opp');
 }
 function scoreAdj(team,delta){
   if(scoreOf(team)+delta<0)return;
@@ -470,6 +489,7 @@ function scoreAdj(team,delta){
 }
 $('cM').onclick=()=>scoreAdj('campo',-1);$('cP').onclick=()=>scoreAdj('campo',1);
 $('oM').onclick=()=>scoreAdj('opp',-1);$('oP').onclick=()=>scoreAdj('opp',1);
+$('campoTmo').onclick=()=>callTimeout('campo');$('oppTmo').onclick=()=>callTimeout('opp');
 
 /* ════════════ SUBS + MINUTES (minutes count only while the game clock runs) ════════════ */
 function minsOf(p){const b=S.mins[p.id]||0;return(isActive(p)&&S.inAt[p.id]!=null)?b+Math.max(0,elapsed()-S.inAt[p.id]):b;}
@@ -501,16 +521,17 @@ function tagSnipe(e){
 }
 const isCougar=pid=>pid==='g_cougar';
 const byId=id=>EVERYONE().find(p=>p.id===id);
-const undoable=e=>!e.undone&&(e.type==='adj'||e.type==='reassign'||(!e.type&&e.pid&&e.keys));
+const undoable=e=>!e.undone&&(e.type==='adj'||e.type==='tmo'||e.type==='reassign'||(!e.type&&e.pid&&e.keys));
 function describe(e){
   if(e.type==='adj')return e.name+' · '+e.ev;
-  if(e.type==='reassign')return e.ev;
+  if(e.type==='reassign'||e.type==='tmo')return e.ev;
   return (isCougar(e.pid)?'Cougar (unassigned)':e.name)+' · '+e.ev;
 }
 /* Undo never deletes: the play stays in the log marked undone, and an "↩ Undo" line is added. */
 function undoEntry(e){
   if(!undoable(e))return;
   if(e.type==='adj'){const t=e.team==='Campo'?'campo':'opp';S.adj[t]=(S.adj[t]||0)-e.delta;}
+  else if(e.type==='tmo'){}
   else if(e.type==='reassign'){
     const o=S.log.find(x=>x.id===e.ref);
     if(o){
@@ -682,12 +703,18 @@ function teamSum(tm){
   EVERYONE().forEach(p=>{if(teamOf(p)!==tm)return;const s=sOf(p);Object.keys(s).forEach(k=>{tot[k]=(tot[k]||0)+(s[k]||0);});});
   return tot;
 }
-function statTable(cols,rowFn,sec,noOpp){
+function statTable(cols,rowFn,sec,groups){
   const t=el('table','st');
   const hd=el('tr');
   hd.appendChild(el('th','nm','Player'));hd.appendChild(el('th','','Team'));
   cols.forEach(c=>hd.appendChild(el('th',c.cls||'',c.h)));
-  const th=el('thead');th.appendChild(hd);t.appendChild(th);
+  const th=el('thead');
+  if(groups){
+    const gr=el('tr','gh');gr.appendChild(el('th','nm',''));gr.appendChild(el('th','',''));
+    groups.forEach(g=>{const c=el('th','gb',g[0]);c.colSpan=g[1];gr.appendChild(c);});
+    th.appendChild(gr);
+  }
+  th.appendChild(hd);t.appendChild(th);
   const tb=el('tbody');
   const line=(cls,label,tm,s)=>{
     const tr=el('tr',cls);tr.appendChild(el('td','nm',label));tr.appendChild(el('td','',tm));
@@ -696,7 +723,6 @@ function statTable(cols,rowFn,sec,noOpp){
     tb.appendChild(tr);
   };
   line('ctot','CAMPO TOTAL','Campo',teamSum('Campo'));
-  line('otot',oppName().toUpperCase(),'Opp',noOpp?null:teamSum('Other'));
   if(secOpen[sec]){
     [...ROSTER.filter(isActive),GENERIC[1],...ROSTER.filter(p=>!isActive(p))].forEach(p=>{
       const tr=el('tr',(isActive(p)||p.generic)?'':'dim');
@@ -719,15 +745,15 @@ function renderStats(){
   panel.appendChild(buildSummary());
   panel.appendChild(secTitle('trad','Traditional'));
   panel.appendChild(statTable(
-    [{h:'PTS'},{h:'2FG'},{h:'3FG'},{h:'FT'},{h:'OREB'},{h:'DREB'},{h:'REB'},{h:'STL'},{h:'SN'},{h:'SNO'},{h:'SN%'},{h:'BLK'},{h:'TO'},{h:'PF'},{h:'MIN'}],
-    (s,p)=>[nCell(pts(s)),fgCell(s.fg2m,s.fg2a),fgCell(s.fg3m,s.fg3a),fgCell(s.ftm,s.fta),nCell(s.oreb),nCell(s.dreb),rebCell(s),nCell(s.stl),nCell(s.snp),nCell(s.snpo),{html:pct(s.snp||0,(s.snp||0)+(s.snpo||0)),cls:((s.snp||0)+(s.snpo||0))?'':'z'},nCell(s.blk),nCell(s.to),nCell(s.foul),(p&&!p.generic)?{html:fmtM(minsOf(p)),cls:''}:{html:'',cls:'z'}],
+    [{h:'PTS'},{h:'2FG'},{h:'3FG'},{h:'FT'},{h:'OREB'},{h:'DREB'},{h:'REB'},{h:'STL'},{h:'BLK'},{h:'TO'},{h:'PF'},{h:'MIN'}],
+    (s,p)=>[nCell(pts(s)),fgCell(s.fg2m,s.fg2a),fgCell(s.fg3m,s.fg3a),fgCell(s.ftm,s.fta),nCell(s.oreb),nCell(s.dreb),rebCell(s),nCell(s.stl),nCell(s.blk),nCell(s.to),nCell(s.foul),(p&&!p.generic)?{html:fmtM(minsOf(p)),cls:''}:{html:'',cls:'z'}],
     'trad'
   ));
   panel.appendChild(secTitle('eff','Effort'));
   panel.appendChild(statTable(
-    [{h:'GW',cls:'g'},{h:'BW',cls:'b'},{h:'GST',cls:'g'},{h:'BST',cls:'b'},{h:'GWU',cls:'g'},{h:'BWU',cls:'b'}],
-    s=>[rateCell(s,'gw',[3,4],'g'),rateCell(s,'bw',[1,2],'b'),rateCell(s,'gsn',[3,4],'g'),rateCell(s,'bsn',[1,2],'b'),rateCell(s,'gwu',[3,4],'g'),rateCell(s,'bwu',[1,2],'b')],
-    'eff',true
+    [{h:'GW',cls:'g'},{h:'BW',cls:'b'},{h:'GST',cls:'g'},{h:'BST',cls:'b'},{h:'GWU',cls:'g'},{h:'BWU',cls:'b'},{h:'SN',cls:'g'},{h:'SNO',cls:'b'},{h:'SN%'}],
+    s=>[rateCell(s,'gw',[3,4],'g'),rateCell(s,'bw',[1,2],'b'),rateCell(s,'gsn',[3,4],'g'),rateCell(s,'bsn',[1,2],'b'),rateCell(s,'gwu',[3,4],'g'),rateCell(s,'bwu',[1,2],'b'),nCell(s.snp,'g'),nCell(s.snpo,'b'),{html:pct(s.snp||0,(s.snp||0)+(s.snpo||0)),cls:((s.snp||0)+(s.snpo||0))?'':'z'}],
+    'eff',[['Wolf',2],['Stunt',2],['Wall',2],['Snipes',3]]
   ));
 }
 
@@ -809,11 +835,14 @@ function buildSummary(){
     ['BLK',A.blk,B.blk],
     ['TO',A.to,B.to],
     ['PF',A.foul,B.foul],
-    ['Snipes SN/(SN+SNO)',mp(A.snp,A.snp+A.snpo),mp(B.snp,B.snp+B.snpo)],
+    ['sec','Fouls & timeouts (by half)'],
+    ['Team fouls H1 / H2 / OT',['Half 1','Half 2','OT'].map(p=>foulsOf('campo',p)).join(' / '),['Half 1','Half 2','OT'].map(p=>foulsOf('opp',p)).join(' / ')],
+    ['Timeouts H1 / H2 / OT',['Half 1','Half 2','OT'].map(p=>tmoOf('campo',p)).join(' / '),['Half 1','Half 2','OT'].map(p=>tmoOf('opp',p)).join(' / ')],
     ['sec','Defensive effort'],
     ['Wolf (GW / BW)',eff(A,'gw','bw',[3,4],[1,2]),'—'],
     ['Stunt (GST / BST)',eff(A,'gsn','bsn',[3,4],[1,2]),'—'],
     ['Wall (GWU / BWU)',eff(A,'gwu','bwu',[3,4],[1,2]),'—'],
+    ['Snipes SN/(SN+SNO)',mp(A.snp,A.snp+A.snpo),mp(B.snp,B.snp+B.snpo)],
     ['sec','Four factors'],
     ['eFG%','(FGM + 0.5×3PM) ÷ FGA',null],
     ['',pc(A.fgm+0.5*A.fg3m,A.fga),pc(B.fgm+0.5*B.fg3m,B.fga),'hide'],
@@ -875,14 +904,14 @@ function renderLog(){
       d.appendChild(el('div','le-x','▶ '+e.ev));
       list.appendChild(d);return;
     }
-    const d=el('div','le'+(e.undone?' undone':'')+(e.type==='undo'?' ul':'')+(e.type==='reassign'?' ra':''));
+    const d=el('div','le'+(e.undone?' undone':'')+(e.type==='undo'?' ul':'')+(e.type==='reassign'?' ra':'')+(e.type==='tmo'?' tm':''));
     d.appendChild(el('div','le-t',(e.game||'')+'\n'+(e.period||'')));
     const x=el('div','le-x',e.ev||'');
     x.appendChild(el('span','sc',e.score||''));
     if(e.undone)x.appendChild(el('span','utag','UNDONE'));
     let who='';
     if(e.type==='adj')who=e.name;
-    else if(e.type==='undo'||e.type==='reassign')who='';
+    else if(e.type==='undo'||e.type==='reassign'||e.type==='tmo')who='';
     else who=isCougar(e.pid)?'Cougar':'#'+(e.num||'-')+' '+(e.name||'');
     const sm=el('small',null,who.trim());
     if(isCougar(e.pid))sm.appendChild(el('span','un',' (unassigned)'));
