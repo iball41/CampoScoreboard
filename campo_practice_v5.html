@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Campo Game Scorecard v4 (local)</title>
+<title>Campo Game Scorecard v5 (local)</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;500;600&family=Roboto+Mono:wght@500&display=swap');
 :root{
@@ -716,6 +716,16 @@ function plusMinus(pid){
   });
   return pm;
 }
+function advVals(s,p){
+  const fga=(s.fg2a||0)+(s.fg3a||0),fgm=(s.fg2m||0)+(s.fg3m||0),fg3=s.fg3m||0;
+  const used=fga+0.44*(s.fta||0)+(s.to||0);
+  return {
+    pm:p?(p.generic?{html:'',cls:'z'}:pmCell(plusMinus(p.id))):pmCell(scoreOf('campo')-scoreOf('opp')),
+    efg:{html:pct(fgm+0.5*fg3,fga),cls:fga?'':'z'},
+    tov:{html:pct(s.to||0,used),cls:used?'':'z'},
+    ftr:{html:pct(s.ftm||0,fga),cls:fga?'':'z'},
+    ppp:{html:used?(pts(s)/used).toFixed(2):'—',cls:used?'':'z'}};
+}
 const pmCell=n=>({html:(n>0?'+':'')+n,cls:n>0?'g':(n<0?'b':'z')});
 function teamSum(tm){
   const tot={};
@@ -764,8 +774,8 @@ function renderStats(){
   panel.appendChild(buildSummary());
   panel.appendChild(secTitle('trad','Traditional'));
   panel.appendChild(statTable(
-    [{h:'PTS'},{h:'2FG'},{h:'3FG'},{h:'FT'},{h:'OREB'},{h:'DREB'},{h:'REB'},{h:'STL'},{h:'BLK'},{h:'TO'},{h:'PF'}],
-    (s,p)=>[nCell(pts(s)),fgCell(s.fg2m,s.fg2a),fgCell(s.fg3m,s.fg3a),fgCell(s.ftm,s.fta),nCell(s.oreb),nCell(s.dreb),rebCell(s),nCell(s.stl),nCell(s.blk),nCell(s.to),nCell(s.foul)],
+    [{h:'PTS'},{h:'2FG'},{h:'3FG'},{h:'FT'},{h:'OREB'},{h:'DREB'},{h:'REB'},{h:'STL'},{h:'BLK'},{h:'TO'},{h:'PF'},{h:'+/-'},{h:'eFG%'},{h:'PPP'}],
+    (s,p)=>[nCell(pts(s)),fgCell(s.fg2m,s.fg2a),fgCell(s.fg3m,s.fg3a),fgCell(s.ftm,s.fta),nCell(s.oreb),nCell(s.dreb),rebCell(s),nCell(s.stl),nCell(s.blk),nCell(s.to),nCell(s.foul),...(a=>[a.pm,a.efg,a.ppp])(advVals(s,p))],
     'trad'
   ));
   panel.appendChild(secTitle('eff','Effort'));
@@ -777,16 +787,7 @@ function renderStats(){
   panel.appendChild(secTitle('adv','Advanced'));
   panel.appendChild(statTable(
     [{h:'+/-'},{h:'eFG%'},{h:'TOV%'},{h:'FT Rate'},{h:'PPP'}],
-    (s,p)=>{
-      const fga=(s.fg2a||0)+(s.fg3a||0),fgm=(s.fg2m||0)+(s.fg3m||0),fg3=s.fg3m||0;
-      const used=fga+0.44*(s.fta||0)+(s.to||0);
-      const pm=p?(p.generic?{html:'',cls:'z'}:pmCell(plusMinus(p.id))):pmCell(scoreOf('campo')-scoreOf('opp'));
-      return [pm,
-        {html:pct(fgm+0.5*fg3,fga),cls:fga?'':'z'},
-        {html:pct(s.to||0,used),cls:used?'':'z'},
-        {html:pct(s.ftm||0,fga),cls:fga?'':'z'},
-        {html:used?(pts(s)/used).toFixed(2):'—',cls:used?'':'z'}];
-    },
+    (s,p)=>{const a=advVals(s,p);return [a.pm,a.efg,a.tov,a.ftr,a.ppp];},
     'adv'
   ));
   panel.appendChild(el('div','note','+/- counts from when v4 started tracking subs; it is only as accurate as your sub taps. PPP = PTS ÷ (FGA + 0.44×FTA + TO).'));
