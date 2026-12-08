@@ -385,21 +385,21 @@ table.st tr.ctot td.mn{color:#fff;}
    Change num / name directly. Keep each id unique and don't reuse an id for a different player.
    (Stats are saved by id, so renaming a player is safe; swapping ids is not.) */
 const DEFAULT_ROSTER=[
-  {id:'r9',  num:'1',  name:'Jackson F'},   // starters: first 5 load on the floor
-  {id:'r16', num:'30', name:'Nick'},
-  {id:'r17', num:'10', name:'Darren'},
-  {id:'r4',  num:'35', name:'Jackson D'},
-  {id:'r12', num:'22', name:'Brennan'},
-  {id:'r13', num:'4',  name:'Henry'},
-  {id:'r6',  num:'12', name:'Nikita'},
-  {id:'r2',  num:'5',  name:'Tripp'},
-  {id:'r3',  num:'25', name:'Maxwell'},
-  {id:'r1',  num:'2',  name:'Ren'},
-  {id:'r5',  num:'3',  name:'Dalton'},
-  {id:'r11', num:'40', name:'Andrew'},
-  {id:'r8',  num:'32', name:'Carter'},
-  {id:'r7',  num:'21', name:'Takuma'},
-  {id:'r10', num:'11', name:'Spencer'},
+  {id:'r9',  num:'1',  name:'Player 1'},   // starters: first 5 load on the floor
+  {id:'r16', num:'30', name:'Player 30'},
+  {id:'r17', num:'10', name:'Player 10'},
+  {id:'r4',  num:'35', name:'Player 35'},
+  {id:'r12', num:'22', name:'Player 22'},
+  {id:'r13', num:'4',  name:'Player 4'},
+  {id:'r6',  num:'12', name:'Player 12'},
+  {id:'r2',  num:'5',  name:'Player 5'},
+  {id:'r3',  num:'25', name:'Player 25'},
+  {id:'r1',  num:'2',  name:'Player 2'},
+  {id:'r5',  num:'3',  name:'Player 3'},
+  {id:'r11', num:'40', name:'Player 40'},
+  {id:'r8',  num:'32', name:'Player 32'},
+  {id:'r7',  num:'21', name:'Player 21'},
+  {id:'r10', num:'11', name:'Player 11'},
 ];
 /* Starting-five update: applied once to a roster already saved on the device (keeps edits/added players). */
 const STARTERS_VER='2026-12-04',STARTERS=['r9','r16','r17','r4','r12'];
@@ -455,7 +455,7 @@ let ROSTER=(function(){try{const r=JSON.parse(localStorage.getItem(RKEY));if(Arr
 let STARTERS_APPLIED=false;
 try{if(localStorage.getItem(RKEY+'_starters')!==STARTERS_VER){
   ROSTER=STARTERS.map(id=>ROSTER.find(p=>p.id===id)).filter(Boolean).concat(ROSTER.filter(p=>STARTERS.indexOf(p.id)<0));
-  ROSTER.forEach(p=>{if(p.id==='r12'&&p.name==='Brenan')p.name='Brennan';});
+  ROSTER.forEach(p=>{});
   localStorage.setItem(RKEY,JSON.stringify(ROSTER));localStorage.setItem(RKEY+'_starters',STARTERS_VER);STARTERS_APPLIED=true;
 }}catch(e){}
 function saveRoster(){try{localStorage.setItem(RKEY,JSON.stringify(ROSTER));}catch(e){}}
