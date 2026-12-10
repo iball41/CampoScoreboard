@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Campo Game Scorecard v10.1 (local)</title>
+<title>Campo Scorecard</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;500;600&family=Roboto+Mono:wght@500&display=swap');
 :root{
@@ -467,7 +467,11 @@ const EFF=[
    One save slot per day. Add ?id=name to the page address to use a different slot (e.g. ?id=archie). */
 const _d=new Date();
 const YMD=_d.getFullYear()+'-'+String(_d.getMonth()+1).padStart(2,'0')+'-'+String(_d.getDate()).padStart(2,'0');
-const SESSION=new URLSearchParams(location.search).get('id')||YMD;
+/* Save slot (also the tab title): ?id=test1 → "test1"; a renamed file (12.10.26_game.html) → its own slot; else today's date. */
+const _file=decodeURIComponent((location.pathname.split('/').pop()||'').replace(/\.html?$/i,''));
+const _byFile=!!(_file&&!/^(index|campo_local)$/i.test(_file));
+const SESSION=new URLSearchParams(location.search).get('id')||(_byFile?_file:YMD);
+const SLOT=SESSION;
 const KEY='campoGameV2_'+SESSION;
 const RKEY='campoGameRosterV2';
 const $=id=>document.getElementById(id);
@@ -486,6 +490,13 @@ function saveRoster(){try{localStorage.setItem(RKEY,JSON.stringify(ROSTER));}cat
 function blank(){return{stats:{},log:[],clock:{el:0,startedAt:null,pStart:0,plen:480,period:'Q1'},adj:{campo:0,opp:0},out:{},team:{},mins:{},inAt:{},opp:'Opponent',vid:null,oppP:[],pend:null};}
 function load(){
   try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);return{...blank(),...o};}}catch(e){}
+  /* A renamed file opening empty: offer today's earlier save (from before saves were per file). */
+  try{
+    if(_byFile&&!new URLSearchParams(location.search).get('id')){
+      const d=localStorage.getItem('campoGameV2_'+YMD),o=d&&JSON.parse(d);
+      if(o&&o.log&&o.log.length&&confirm('Load today\'s earlier saved game ('+o.log.length+' log lines) into this file?'))return{...blank(),...o};
+    }
+  }catch(e){}
   return blank();
 }
 let S=load();
@@ -1116,37 +1127,34 @@ $('vIn').addEventListener('input',()=>{
   $('vHeard').textContent='… '+$('vIn').value+'  (logs after a short pause)';
   _autoT=setTimeout(()=>$('vGo').click(),1500);
 });
-/* v10.1 fix 7: mic watchdog. Safari ends recognition after a while; restart after ~8 s of silence.
-   If Safari blocks the restart, the button turns amber "Tap to resume" (never a fake "on"). Off by the user stays off. */
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,wantMic=false,lastHeard=0;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,wantMic=false;
+/* v10.1b: Safari ends recognition on its own. Restart only when it ends; if Safari blocks that, go amber "Tap to resume".
+   A tap always does a clean restart. Off by the user stays off. Clock words act on interim results (no 1–2 s delay). */
 function micUI(st){
   const b=$('micBtn');b.classList.toggle('on',st==='on');b.classList.toggle('amber',st==='amber');
   b.title=st==='amber'?'Tap to resume':'Start / stop voice';
   $('vHeard').textContent=st==='on'?'Listening…':(st==='amber'?'Paused — tap 🎤 to resume':'Voice off');
 }
+function quickClock(r,i,txt){
+  const tt=norm(txt);   // each clock word fires once per heard phrase
+  if(/\b(tip off|tipoff)\b/.test(tt)&&!r._fired[i+'go']){startClock();r._fired[i+'go']=1;}
+  if(/\b(whistle|whistles|ref|refs|referee|out of bounds|timeout|time out)\b/.test(tt)&&!/\btakes? it out\b/.test(tt)&&!r._fired[i+'stop']){stopClock();r._fired[i+'stop']=1;}
+}
+function watchStart(r){r._ok=false;setTimeout(()=>{if(wantMic&&rec===r&&!r._ok)micUI('amber');},3000);}
 function startRec(){
-  try{
-    if(rec){rec.onend=null;rec.onerror=null;rec.onresult=null;try{rec.abort();}catch(e){}}
-    const r=rec=new SR();r.lang='en-US';r.continuous=true;r.interimResults=true;r._ok=false;
-    r.onstart=()=>{r._ok=true;lastHeard=Date.now();if(wantMic)micUI('on');};
-    r.onresult=ev=>{lastHeard=Date.now();for(let i=ev.resultIndex;i<ev.results.length;i++){const x=ev.results[i];if(x.isFinal)voice(x[0].transcript);else $('vHeard').textContent='… '+x[0].transcript;}};
-    r.onend=()=>{if(wantMic&&rec===r)setTimeout(()=>{if(wantMic&&rec===r&&!startRec())micUI('amber');},250);};
-    r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){if(rec===r)micUI('amber');}};
-    r.start();lastHeard=Date.now();
-    setTimeout(()=>{if(wantMic&&rec===r&&!r._ok)micUI('amber');},2500);
-    return true;
-  }catch(e){return false;}
+  if(rec){rec.onend=null;rec.onerror=null;rec.onresult=null;try{rec.abort();}catch(e){}}
+  const r=rec=new SR();r.lang='en-US';r.continuous=true;r.interimResults=true;r._fired={};
+  r.onstart=()=>{r._ok=true;r._fired={};if(wantMic&&rec===r)micUI('on');};
+  r.onresult=ev=>{for(let i=ev.resultIndex;i<ev.results.length;i++){const x=ev.results[i];if(x.isFinal)voice(x[0].transcript);else{quickClock(r,i,x[0].transcript);$('vHeard').textContent='… '+x[0].transcript;}}};
+  r.onend=()=>{if(!wantMic||rec!==r)return;try{r.start();watchStart(r);}catch(e){micUI('amber');}};
+  r.onerror=e=>{if(rec!==r)return;if(/not-allowed|service-not-allowed|audio-capture/.test(e.error))micUI('amber');};
+  try{r.start();watchStart(r);}catch(e){micUI('amber');}
 }
 $('micBtn').onclick=()=>{
   if(!SR){toast('Live voice not supported in this browser — tap the box and use the keyboard 🎤');$('vIn').focus();return;}
-  const b=$('micBtn');
-  if(wantMic&&!b.classList.contains('amber')){wantMic=false;if(rec){rec.onend=null;try{rec.abort();}catch(e){}}micUI('off');return;}
-  wantMic=true;if(!startRec())micUI('amber');
+  if(wantMic&&$('micBtn').classList.contains('on')){wantMic=false;if(rec){rec.onend=null;try{rec.abort();}catch(e){}}micUI('off');return;}
+  wantMic=true;startRec();
 };
-setInterval(()=>{
-  if(!SR||!wantMic||$('micBtn').classList.contains('amber'))return;
-  if(Date.now()-lastHeard>8000){lastHeard=Date.now();if(!startRec())micUI('amber');}
-},2000);
 
 /* ════════════ VIEW + TABS ════════════ */
 function applyView(){
@@ -1736,6 +1744,8 @@ $('rosterCopyBtn').onclick=()=>copyText(ROSTER.map(p=>p.num+', '+p.name).join('\
 function refreshOpp(){
   const n=oppName();
   $('hdrTitle').textContent='🐾 Cougars vs '+n;
+  $('hdrTitle').appendChild(el('small',null,SLOT));
+  document.title='Campo Scorecard · '+SLOT;
   $('oppMascot').textContent=n;
   $('oppSchool').innerHTML=n==='Opponent'?'&nbsp;':'Opponent';
   GENERIC[0].name=n;
