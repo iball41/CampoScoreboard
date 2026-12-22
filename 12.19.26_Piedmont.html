@@ -487,7 +487,7 @@ const _byFile=!!(_file&&!/^(index|campo_local)$/i.test(_file));
 const SESSION=new URLSearchParams(location.search).get('id')||(_byFile?_file:YMD);
 const SLOT=SESSION;
 /* GAME_OPP: set for a game-day file (e.g. 'Foothill'). It names the opponent and keeps this game's save apart from every other copy. */
-const GAME_OPP='Piedmont';   // game-day file: Sat 12/19/26 vs Piedmont
+const GAME_OPP="St. Mary's";   // game-day file: Tue 12/22/26 vs St. Mary's Stockton
 const KEY='campoGameV2_'+(GAME_OPP?GAME_OPP+'_':'')+SESSION;
 const RKEY='campoGameRosterV2';
 const $=id=>document.getElementById(id);
@@ -496,6 +496,8 @@ function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 let ROSTER=(function(){try{const r=JSON.parse(localStorage.getItem(RKEY));if(Array.isArray(r)&&r.length)return r;}catch(e){}return DEFAULT_ROSTER.map(p=>({...p}));})();
+/* 12/22: a device that saved the no-names roster ("Player 30") gets the real names, matched by jersey number */
+(function(){let c=false;ROSTER.forEach(p=>{if(!/^Player \d+$/.test(p.name))return;const d=DEFAULT_ROSTER.find(x=>x.num===String(p.num));if(d){p.name=d.name;c=true;}});if(c)try{localStorage.setItem(RKEY,JSON.stringify(ROSTER));}catch(e){}})();
 let STARTERS_APPLIED=false;
 try{if(localStorage.getItem(RKEY+'_starters')!==STARTERS_VER){
   ROSTER=STARTERS.map(id=>ROSTER.find(p=>p.id===id)).filter(Boolean).concat(ROSTER.filter(p=>STARTERS.indexOf(p.id)<0));
@@ -1117,7 +1119,8 @@ function clockWords(t,msgs){
   }
   if(/\b(timeout|time out)\b/.test(t)){
     const on=norm(oppName());
-    const c=/\b(campo|cougar|cougars|our|we)\b/.test(t),o=/\b(opponent|opp|other team|their|they|them|visitor|visitors)\b/.test(t)||(on!=='opponent'&&t.indexOf(on)>=0);
+    /* 12/22: dictation may write "Saint Mary's" — treat saint as st when matching the opponent's name */
+    const c=/\b(campo|cougar|cougars|our|we)\b/.test(t),o=/\b(opponent|opp|other team|their|they|them|visitor|visitors)\b/.test(t)||(on!=='opponent'&&t.replace(/\bsaint\b/g,'st').indexOf(on)>=0);
     if(c&&!o){callTimeout('campo');msgs.push('Timeout: Cougars');}
     else if(o&&!c){callTimeout('opp');msgs.push('Timeout: '+oppName());}
     else{officialTimeout();msgs.push('Official timeout (no team)');}
