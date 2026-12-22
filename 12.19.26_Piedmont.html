@@ -313,6 +313,27 @@ body.iphone-view .shgrid{grid-template-columns:1fr;}
 .chip.pin small{color:#5A6270;}
 .chip.pin.sel{background:#34507A;border-color:#34507A;color:#fff;}
 .chip.pin.sel small{color:#E3ECF7;}
+/* ── Book tab (12/22) ── */
+#panel-book{padding:8px;gap:8px;}
+#panel-book>*{flex-shrink:0;}
+.bkbar{display:flex;gap:6px;flex-wrap:wrap;} .bkarr{margin-left:auto;} .lc.bkon{background:var(--campo);color:#fff;border-color:var(--campo);}
+table.bk{border-collapse:collapse;width:100%;background:var(--card);font-size:.76rem;}
+table.bk th,table.bk td{border:1px solid #9DB2D6;padding:5px 4px;text-align:center;height:30px;}
+table.bk th{background:#DCE6F5;color:#24406E;font-size:.66rem;}
+table.bk .l{text-align:left;white-space:nowrap;} table.bk .big{font-weight:700;font-size:.9rem;}
+table.bk tr:nth-child(odd) td{background:#F1F5FB;} table.bk td.ok{background:var(--good-bg)!important;color:var(--good);} table.bk td.no{background:var(--bad-bg)!important;color:var(--bad);font-weight:700;}
+table.bk input{width:46px;font-size:16px;text-align:center;padding:4px 2px;border:1px solid #9DB2D6;border-radius:5px;background:#fff;color:var(--text);} table.bk td small{display:block;font-size:.62rem;font-weight:700;}
+.bkx{overflow-x:auto;} .bkx table{min-width:640px;} .bkx .mk{min-width:58px;font-weight:600;}
+.pf{white-space:nowrap;} .pf i{display:inline-block;width:14px;font-style:normal;font-size:.6rem;line-height:16px;border:1px solid #9DB2D6;color:#7A7F90;margin-right:1px;} .pf i.x{background:var(--campo);border-color:var(--campo);color:#fff;}
+.bkoff{background:var(--bad-bg);border:1px solid var(--bad-bd);border-radius:8px;padding:8px 10px;font-size:.76rem;line-height:1.55;} .bkoff b{color:var(--bad);}
+.bkto{font-size:.76rem;} .bkrun{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:.76rem;} .bkrun>b{color:var(--campo);} .bkrun span{background:var(--card);border:1px solid #9DB2D6;min-width:42px;text-align:center;padding:2px 4px;} .bkrun small{display:block;font-size:.62rem;color:var(--muted);}
+/* 12/22: phone view fits the screen width */
+body.iphone-view .score-strip{padding:5px 8px;}
+body.iphone-view .cc .clk-btns{gap:6px;}
+body.iphone-view .cc .cb.go,body.iphone-view .cc .cb.stop{width:44px;}
+body.iphone-view .cc .cb.undo{padding:6px 7px;white-space:nowrap;}
+body.iphone-view .srow{gap:5px;} body.iphone-view .tmo{padding:3px 5px;white-space:nowrap;} body.iphone-view .tfoul{white-space:nowrap;margin-right:3px;}
+body.iphone-view .tab{font-size:.68rem;min-width:0;}
 </style>
 </head>
 <body>
@@ -363,6 +384,7 @@ body.iphone-view .shgrid{grid-template-columns:1fr;}
 <div class="panel active" id="panel-track"></div>
 <div class="panel" id="panel-shots"></div>
 <div class="panel" id="panel-stats"></div>
+<div class="panel" id="panel-book"></div>
 <div class="panel" id="panel-roster">
   <div class="note">Edit names and numbers here, tap Active / Out to put a player on or off the floor, or add a player. Saved on this device and used for every game.</div>
   <div class="rcard" id="rosterList"></div>
@@ -566,7 +588,7 @@ function changePeriod(){
   const per=$('periodSel').value,c=S.clock,e=elapsed();
   c.el=e;c.startedAt=null;c.pStart=e;c.plen=per==='OT'?300:480;c.period=per;
   pushLog({type:'note',ev:per+' Started',name:'—'});
-  save();renderClock();updateScore();renderLog();
+  save();renderClock();updateScore();renderLog();if(activeTab==='book')renderBook();
 }
 $('goBtn').onclick=startClock;
 $('stopBtn').onclick=()=>stopClock();
@@ -645,7 +667,7 @@ function pushLog(o){
   e.score=scoreOf('campo')+'–'+scoreOf('opp');
   S.log.push(e);return e;
 }
-function refresh(){updateLive();updateScore();if(activeTab==='log')renderLog();if(activeTab==='stats')renderStats();if(activeTab==='shots')renderShots();}
+function refresh(){updateLive();updateScore();if(activeTab==='log')renderLog();if(activeTab==='stats')renderStats();if(activeTab==='shots')renderShots();if(activeTab==='book')renderBook();}
 /* One stat event for one player (used by taps and by voice). */
 function logStat(p,keys,ev,extra){
   autoSubIn(p);
@@ -1030,7 +1052,7 @@ function resolveShot(sh,how){
   return true;
 }
 function doReb(p,t,raw){
-  const sh=lastShot(),pend=pendShot();let conv=null;
+  const pend=pendShot(),sh=pend||lastShot();let conv=null;   /* 12/22: an open shot (no good/miss called) decides offensive vs defensive */
   const li=lastStatIdx();if(li>=0&&S.log[li].ev==='Free Throw Miss')startClock();   // live ball after a missed last FT
   if(pend&&toMiss(pend))conv=pend.id;
   S.pend=null;
@@ -1230,12 +1252,12 @@ function applyView(){
   renderTrack();
 }
 $('viewBtn').onclick=()=>{isIPad=!isIPad;applyView();};
-const TABS=[['track','Track'],['shots','Shots'],['stats','Stats'],['roster','Roster'],['log','Log'],['settings','Settings']];
+const TABS=[['track','Track'],['shots','Shots'],['stats','Stats'],['book','Book'],['roster','Roster'],['log','Log'],['settings','Settings']];
 function buildTabs(){
   const bar=$('tabBar');bar.innerHTML='';
   TABS.forEach(([id,label])=>{
     const t=el('div','tab'+(id===activeTab?' active':''),label);
-    t.onclick=()=>{activeTab=id;buildTabs();if(id==='stats')renderStats();if(id==='shots')renderShots();if(id==='track')renderTrack();if(id==='log')renderLog();if(id==='roster')renderRoster();if(id==='settings')renderSettings();};
+    t.onclick=()=>{activeTab=id;buildTabs();if(id==='stats')renderStats();if(id==='book')renderBook();if(id==='shots')renderShots();if(id==='track')renderTrack();if(id==='log')renderLog();if(id==='roster')renderRoster();if(id==='settings')renderSettings();};
     bar.appendChild(t);
   });
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
@@ -1699,6 +1721,102 @@ function buildSummary(){
     card.appendChild(el('div','sumnote','* Estimates. Time of possession needs every make, turnover and defensive rebound tapped, and uses the game clock (which stops on dead balls). 2nd-chance pts and pts off turnovers count every point (FTs included) until the other team gets the ball.'));
   }
   return card;
+}
+
+/* ════════════ BOOK PANEL (12/22): scorers-table layout, built from the log ════════════ */
+let bookTm='Campo';
+function bookData(tm){
+  const D={rows:{},run:[],q:{},adj:{}};QS.forEach(q=>{D.q[q]=0;D.adj[q]=0;});let tot=0;
+  S.log.forEach(e=>{
+    if(e.undone||e.team!==tm)return;
+    if(e.type==='adj'){D.adj[e.period]+=e.delta;D.q[e.period]+=e.delta;tot+=e.delta;D.run.push({n:tot,who:'corr '+(e.delta>0?'+':'−')+'1',t:e.game,p:e.period,v:e.delta});return;}
+    if(e.type||!e.keys)return;
+    const r=D.rows[e.pid]=D.rows[e.pid]||{m:{},two:0,three:0,ft:0,fta:0,f:0,tp:0};
+    const put=x=>{(r.m[e.period]=r.m[e.period]||[]).push(x);};
+    if(FOUL_EVS.includes(e.ev))r.f++;
+    let v=0;
+    if(e.keys.includes('fg2m')){v=2;r.two++;put('2');}
+    else if(e.keys.includes('fg3m')){v=3;r.three++;put('3');}
+    else if(e.keys.includes('fta')){r.fta++;if(e.keys.includes('ftm')){v=1;r.ft++;put('1');}else put('○');}
+    if(v){r.tp+=v;D.q[e.period]+=v;tot+=v;const p=byId(e.pid);D.run.push({n:tot,who:p&&!p.generic?'#'+p.num:'team',nm:p&&!p.generic&&tm==='Campo'?p.name:'',t:e.game,p:e.period,v});}
+  });
+  D.tot=tot;return D;
+}
+/* Compare the table's running score with ours. Only the quarter where the gap first changes is flagged red. */
+function bookCheck(tm,D){
+  const said=(S.book&&S.book[tm])||{},out={};let run=0,prev=0,since=[];
+  QS.forEach(q=>{
+    run+=D.q[q];since.push(q);
+    const s=said[q];if(s==null||s==='')return;
+    const d=+s-run;out[q]={d,isNew:d!==prev,qs:since.slice(),by:d-prev};prev=d;since=[];
+  });
+  return out;
+}
+function renderBook(){
+  const panel=$('panel-book');if(panel.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
+  const st=panel.scrollTop,ox=panel.querySelector('.bkx'),sl=ox?ox.scrollLeft:0;
+  panel.innerHTML='';
+  const tm=bookTm,D=bookData(tm),chk=bookCheck(tm,D),cur=QS.indexOf(S.clock.period),shown=QS.filter((q,i)=>q!=='OT'||cur===4);
+  const bar=el('div','bkbar');
+  [['Campo','Campo'],['Other',oppName()]].forEach(([t,n])=>{
+    const c=bookCheck(t,bookData(t)),ks=Object.keys(c),off=ks.length&&c[ks[ks.length-1]].d!==0;
+    const b=el('button','lc'+(t===tm?' bkon':''),n+(off?' ⚠':''));b.onclick=()=>{bookTm=t;renderBook();};bar.appendChild(b);
+  });
+  const ar=el('button','lc bkarr','Alt. poss: '+(S.arrow==='campo'?'Campo':S.arrow==='opp'?oppName():'tap to set'));
+  ar.onclick=()=>{S.arrow=S.arrow==='campo'?'opp':'campo';save();renderBook();};bar.appendChild(ar);panel.appendChild(bar);
+  /* score by quarters */
+  const t1=el('table','bk');let tr=el('tr');['',...shown,'Total'].forEach(x=>tr.appendChild(el('th','',x)));t1.appendChild(tr);
+  const row=(lb,f,last)=>{const r=el('tr');r.appendChild(el('td','l',lb));shown.forEach(q=>{const td=el('td');f(td,q,QS.indexOf(q));r.appendChild(td);});r.appendChild(el('td','big',last));t1.appendChild(r);return r;};
+  row('Quarter',(td,q,i)=>{td.textContent=i<=cur?D.q[q]:'';},'');
+  let c=0;row('Running',(td,q,i)=>{c+=D.q[q];td.textContent=i<=cur?c:'';},String(D.tot));
+  row('Table says',(td,q)=>{
+    const i=el('input');i.inputMode='numeric';i.maxLength=3;i.setAttribute('aria-label','Table score after '+q);
+    i.value=(S.book&&S.book[tm]&&S.book[tm][q])||'';
+    i.onchange=()=>{const v=i.value.replace(/\D/g,'');i.value=v;S.book=S.book||{};S.book[tm]=S.book[tm]||{};S.book[tm][q]=v;save();};
+    i.onblur=()=>setTimeout(renderBook,0);
+    i.onkeydown=e=>{if(e.key==='Enter')i.blur();};
+    td.appendChild(i);const k=chk[q];if(k){td.className=k.d===0?'ok':'no';td.appendChild(el('small','',k.d===0?'✓':'off '+Math.abs(k.d)));}
+  },'');
+  panel.appendChild(t1);
+  panel.appendChild(el('div','note','After each quarter, type the running score from the scorers table.'));
+  shown.forEach(q=>{
+    const k=chk[q];if(!k||!k.isNew)return;
+    const b=el('div',k.by===0?'':'bkoff');
+    b.appendChild(el('b','',k.d===0?q+': the scores match again.':k.qs.join(' + ')+': the table has '+Math.abs(k.by)+(k.by>0?' more':' fewer')+' than we do. Our scoring:'));
+    if(k.d!==0){
+      const L=D.run.filter(x=>k.qs.includes(x.p));
+      if(!L.length)b.appendChild(el('div','','No points logged.'));
+      L.forEach(x=>b.appendChild(el('div','',x.p+' '+x.t+' · '+x.who+(x.nm?' '+x.nm:'')+' · '+(x.v>0?'+':'−')+Math.abs(x.v)+' → '+x.n)));
+    }
+    panel.appendChild(b);
+  });
+  /* player lines */
+  const first=S.log.find(e=>!e.type&&e.keys),on=first?first.on:ROSTER.filter(isActive).map(p=>p.id);
+  const ppl=EVERYONE().filter(p=>teamOf(p)===tm&&(!p.generic||D.rows[p.id])).sort((a,b)=>(a.generic?999:+a.num)-(b.generic?999:+b.num));
+  const wrap=el('div','bkx'),t2=el('table','bk');tr=el('tr');
+  ['No.','Player','Fouls',...shown,'2s','3s','FT','FTA','F','TP'].forEach(x=>tr.appendChild(el('th',x==='Player'?'l':'',x)));t2.appendChild(tr);
+  ppl.forEach(p=>{
+    const r=D.rows[p.id]||{m:{},two:0,three:0,ft:0,fta:0,f:0,tp:0};tr=el('tr');
+    tr.appendChild(el('td','big',p.generic?'—':p.num));
+    tr.appendChild(el('td','l',p.generic?'No player':(tm==='Campo'?p.name+(on&&on.includes(p.id)?' *':''):'')));
+    const f=el('td','pf');if(!p.generic)for(let i=1;i<=5;i++)f.appendChild(el('i',i<=r.f?'x':'',String(i)));tr.appendChild(f);
+    shown.forEach(q=>tr.appendChild(el('td','mk',(r.m[q]||[]).join(' '))));
+    [r.two,r.three,r.ft,r.fta,r.f].forEach(v=>tr.appendChild(el('td','',v?String(v):'')));tr.appendChild(el('td','big',r.tp?String(r.tp):''));
+    t2.appendChild(tr);
+  });
+  if(shown.some(q=>D.adj[q])){tr=el('tr');tr.appendChild(el('td'));tr.appendChild(el('td','l','Corrections'));tr.appendChild(el('td'));shown.forEach(q=>tr.appendChild(el('td','',D.adj[q]?(D.adj[q]>0?'+':'−')+Math.abs(D.adj[q]):'')));const s=shown.reduce((a,q)=>a+D.adj[q],0);const td=el('td','big',String(s));for(let i=0;i<5;i++)tr.appendChild(el('td'));tr.appendChild(td);t2.appendChild(tr);}
+  const tk=tm==='Campo'?'campo':'opp';tr=el('tr','ft');tr.appendChild(el('td'));tr.appendChild(el('td','l','Team fouls'));tr.appendChild(el('td'));
+  shown.forEach((q,i)=>{const n=foulsOf(tk,q);tr.appendChild(el('td',n>=5?'no':'',QS.indexOf(q)<=cur?String(n):''));});
+  const sum=k=>Object.values(D.rows).reduce((a,r)=>a+r[k],0);['two','three','ft','fta','f'].forEach(k=>tr.appendChild(el('td','',String(sum(k)))));tr.appendChild(el('td','big',String(D.tot)));t2.appendChild(tr);
+  wrap.appendChild(t2);panel.appendChild(wrap);
+  panel.appendChild(el('div','note','2 / 3 = basket · 1 = free throw made · ○ = missed'+(tm==='Campo'?' · * = starter':' · players appear once you log a jersey number')));
+  const to=S.log.filter(e=>!e.undone&&e.type==='tmo'&&e.team===tm);
+  panel.appendChild(el('div','bkto','Timeouts: '+(to.length?to.map(e=>e.period+' '+e.game).join(' · '):'none')));
+  panel.appendChild(el('div','stitle','Running score'));
+  const rs=el('div','bkrun');let lp='';
+  D.run.forEach(x=>{if(x.p!==lp){rs.appendChild(el('b','',x.p));lp=x.p;}const s=el('span');s.appendChild(el('strong','',String(x.n)));s.appendChild(el('small','',x.who));s.appendChild(el('small','',x.t));rs.appendChild(s);});
+  if(!D.run.length)rs.appendChild(el('span','','No points yet'));
+  panel.appendChild(rs);panel.scrollTop=st;wrap.scrollLeft=sl;
 }
 
 /* ════════════ LOG PANEL ════════════ */
